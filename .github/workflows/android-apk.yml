@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -66,6 +66,19 @@ jobs:
         working-directory: ${{ steps.dir.outputs.path }}
         run: npx cap sync android
 
+      # Every build must be signed with the same key, or phones refuse to update the app.
+      # The key is stored as the secret ANDROID_KEYSTORE_B64 (see the README).
+      - name: Use the OPTIQ signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p ~/.android
+            echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          else
+            echo "::warning::ANDROID_KEYSTORE_B64 is not set. This APK cannot update an installed OPTIQ."
+          fi
+
       - name: Build debug APK
         working-directory: ${{ steps.dir.outputs.path }}/android
         run: |
@@ -78,3 +91,33 @@ jobs:
           name: optiq-debug-apk
           path: ${{ steps.dir.outputs.path }}/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      # Publishes a release when package.json has a version that has not been released yet,
+      # then tells the app and the download site about it.
+      - name: Publish release
+        working-directory: ${{ steps.dir.outputs.path }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ github.event.head_commit.message }}
+          SB_URL: ${{ vars.SUPABASE_URL }}
+          SB_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists. Raise the version in package.json to publish a new one."
+            exit 0
+          fi
+          cp android/app/build/outputs/apk/debug/app-debug.apk "OPTIQ-$VERSION.apk"
+          NOTE_TEXT=$(printf '%s' "${NOTES:-Update}" | head -n 1)
+          gh release create "$TAG" "OPTIQ-$VERSION.apk" --title "OPTIQ $VERSION" --notes "$NOTE_TEXT" --target "$GITHUB_SHA"
+          if [ -z "$RELEASE_TOKEN" ] || [ -z "$SB_URL" ]; then
+            echo "::warning::RELEASE_TOKEN or SUPABASE_URL is not set, so the app was not told about this release."
+            exit 0
+          fi
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/OPTIQ-${VERSION}.apk"
+          BODY=$(node -e 'console.log(JSON.stringify({p_token:process.env.RELEASE_TOKEN,p_version:process.argv[1],p_url:process.argv[2],p_notes:process.argv[3]}))' "$VERSION" "$URL" "$NOTE_TEXT")
+          curl -sS --fail-with-body -X POST "$SB_URL/rest/v1/rpc/announce_release" \
+            -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" -H "Content-Type: application/json" -d "$BODY"
+          echo "Announced $VERSION to the app."
