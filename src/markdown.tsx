@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { usePicture } from './offline';
 
 // The notes format used for topics. Keep these rules in step with the dashboard (admin site, js/md.js).
 //   ## Heading   ### Sub-heading   **bold**   *italic*   - bullet   1. numbered   > callout   | table | rows |   ![caption](https://picture)
@@ -257,6 +258,25 @@ function renderInline(parts: Inline[]): ReactNode[] {
   });
 }
 
+// A picture in the notes. It shows the copy saved on the phone, so it works with no internet.
+function Figure({ src, alt, onZoom }: { src: string; alt: string; onZoom: (src: string) => void }) {
+  const pic = usePicture(src);
+  return (
+    <figure className='fig'>
+      {pic.status === 'ready' ? (
+        <button type='button' className='fig-btn' aria-label={'Enlarge picture: ' + (alt || 'Diagram')} onClick={() => onZoom(pic.src)}>
+          <img src={pic.src} alt={alt || 'Diagram'} onError={pic.onError} />
+        </button>
+      ) : (
+        <div className='fig-off' role='img' aria-label={alt || 'Diagram'}>
+          {pic.status === 'loading' ? 'Loading picture…' : 'This picture is not saved yet. Connect to the internet once to download it.'}
+        </div>
+      )}
+      {alt ? <figcaption>{alt}</figcaption> : null}
+    </figure>
+  );
+}
+
 export default function Markdown({ text }: { text: string }) {
   const blocks = parseNotes(text);
   const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null);
@@ -287,14 +307,7 @@ export default function Markdown({ text }: { text: string }) {
           case 'hr':
             return <hr key={i} />;
           case 'img':
-            return (
-              <figure key={i} className='fig'>
-                <button type='button' className='fig-btn' aria-label={'Enlarge picture: ' + (b.alt || 'Diagram')} onClick={() => setZoom({ src: b.src, alt: b.alt })}>
-                  <img src={b.src} alt={b.alt || 'Diagram'} loading='lazy' />
-                </button>
-                {b.alt ? <figcaption>{b.alt}</figcaption> : null}
-              </figure>
-            );
+            return <Figure key={i} alt={b.alt} src={b.src} onZoom={(src) => setZoom({ src, alt: b.alt })} />;
           case 'q':
             return (
               <blockquote key={i} className='callout'>

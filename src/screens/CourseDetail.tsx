@@ -4,6 +4,7 @@ import { quizzesForCourse } from '../data/quizzes';
 import { topicsForCourse } from '../data/topics';
 import type { Results } from '../types';
 import QuizCard from '../components/QuizCard';
+import OfflineButton from '../components/OfflineButton';
 
 interface Props {
   code: string;
@@ -46,6 +47,8 @@ export default function CourseDetail({ code, results, go }: Props) {
           ))}
         </div>
       )}
+
+      <OfflineButton topics={topics} />
 
       <h2 className='section-title'>Quizzes</h2>
       {quizzes.length === 0 ? (

@@ -25,6 +25,7 @@ import {
 import { setQuizzes } from './data/quizzes';
 import { setCourses } from './data/courses';
 import { setTopics } from './data/topics';
+import { picturesIn, pruneUnused } from './offline';
 import TopicReader from './screens/TopicReader';
 import { cloudEnabled } from './config';
 import * as cloud from './cloud';
@@ -130,6 +131,7 @@ export default function AppShell() {
       if (topics) {
         saveTopicCache(topics);
         setTopics(topics);
+        if (topics.length > 0) void pruneUnused(topics.flatMap((t) => picturesIn(t.body)));
         changed = true;
       }
       if (changed) setQuizVersion((v) => v + 1);
