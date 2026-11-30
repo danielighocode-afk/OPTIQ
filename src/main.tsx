@@ -7,6 +7,7 @@ import '@fontsource/outfit/600.css';
 import '@fontsource/outfit/700.css';
 import '@fontsource/outfit/800.css';
 import './index.css';
+import './refresh.css';
 import { initNative } from './native';
 import { applyTheme } from './components/ThemeToggle';
 import { loadTheme } from './storage';

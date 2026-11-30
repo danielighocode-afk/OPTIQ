@@ -111,6 +111,9 @@ export default function Courses({ level, results, go }: Props) {
                       <span className='cmeta'>
                         {count} {count === 1 ? 'Quiz' : 'Quizzes'} &bull; {courseProgress(c.code, results)}% Complete
                       </span>
+                      <span className='cbar'>
+                        <i style={{ width: courseProgress(c.code, results) + '%' }} />
+                      </span>
                     </span>
                     <ChevronRight size={20} />
                   </button>

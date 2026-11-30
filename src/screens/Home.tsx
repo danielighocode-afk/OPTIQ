@@ -1,5 +1,6 @@
+import type { CSSProperties } from 'react';
 import { BarChart3Icon } from './homeIcons';
-import { Bot, ChevronRight, ClipboardList, BookOpen, GraduationCap, Check, Play, Star, ArrowRight } from 'lucide-react';
+import { Bot, ChevronRight, ClipboardList, BookOpen, GraduationCap, Check, Play, ArrowRight } from 'lucide-react';
 import { COURSES_BY_LEVEL } from '../data/courses';
 import { QUIZZES } from '../data/quizzes';
 import type { Account, Profile, Results } from '../types';
@@ -86,8 +87,9 @@ export default function Home({ profile, account, results, go }: Props) {
             <span>Taken</span>
           </div>
           <div className='stat-card'>
-            <Star size={26} />
-            <strong>{taken.length ? average + '%' : '-'}</strong>
+            <div className='ring' style={{ '--p': average } as CSSProperties}>
+              <b>{taken.length ? average + '%' : '-'}</b>
+            </div>
             <span>Average</span>
           </div>
         </section>
