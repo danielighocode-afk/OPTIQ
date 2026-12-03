@@ -40,6 +40,8 @@ import Intro from './screens/Intro';
 import Onboarding from './screens/Onboarding';
 import Home from './screens/Home';
 import Courses from './screens/Courses';
+import Subject from './screens/Subject';
+import SlideRoutes from './components/SlideRoutes';
 import CourseDetail from './screens/CourseDetail';
 import Quizzes from './screens/Quizzes';
 import QuizRunner from './screens/QuizRunner';
@@ -439,6 +441,8 @@ export default function AppShell() {
   let screen: ReactNode;
   if (section === 'courses' && arg) {
     screen = <CourseDetail code={arg} results={results} go={go} />;
+  } else if (section === 'subject' && arg) {
+    screen = <Subject prefix={arg} results={results} go={go} />;
   } else if (section === 'topic' && arg) {
     screen = <TopicReader key={arg} id={arg} go={go} />;
   } else if (section === 'courses') {
@@ -467,7 +471,7 @@ export default function AppShell() {
   }
 
   const tab =
-    section === 'courses' || section === 'topic'
+    section === 'courses' || section === 'topic' || section === 'subject'
       ? 'courses'
       : section === 'quizzes' || section === 'quiz'
         ? 'quizzes'
@@ -478,12 +482,15 @@ export default function AppShell() {
             : 'home';
 
   const routeKey = section + '/' + arg;
+  const base = section === 'topic' || section === 'subject' ? 'courses' : section === 'quiz' ? 'quizzes' : section === 'tutor' ? '' : section;
+  const depth = section === 'subject' || section === 'tutor' ? 1 : section === 'courses' && arg ? 2 : section === 'topic' || section === 'quiz' ? 3 : 0;
+  const rank = Math.max(0, ['', 'courses', 'quizzes', 'stats', 'profile'].indexOf(base)) * 10 + depth;
 
   return (
     <>
-      <main key={routeKey} className='route'>
+      <SlideRoutes routeKey={routeKey} rank={rank}>
         {screen}
-      </main>
+      </SlideRoutes>
       <nav className='tabbar'>
         <button className={'tab' + (tab === 'home' ? ' on' : '')} onClick={() => go('/')}>
           <HomeIcon size={22} />

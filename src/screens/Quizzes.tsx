@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { CSSProperties } from 'react';
 import { ArrowRight, Search, SlidersHorizontal } from 'lucide-react';
 import { QUIZZES } from '../data/quizzes';
 import type { Results } from '../types';
@@ -28,6 +29,9 @@ export default function Quizzes({ results, go }: Props) {
   );
   const shownGroups = groups.filter((g) => visible.some((quiz) => groupOf(quiz.courseCode) === g));
 
+  const doneCount = QUIZZES.filter((x) => results[x.id]).length;
+  const donePct = QUIZZES.length ? Math.round((doneCount / QUIZZES.length) * 100) : 0;
+
   return (
     <div className='screen'>
       <section className='app-hero page-hero'>
@@ -46,6 +50,17 @@ export default function Quizzes({ results, go }: Props) {
       </section>
 
       <div className='screen-body'>
+        <section className='sj-sum'>
+          <div className='sring' style={{ '--p': donePct } as CSSProperties}>
+            <b>{donePct}%</b>
+          </div>
+          <div>
+            <strong>
+              {doneCount} of {QUIZZES.length} quizzes
+            </strong>
+            <span>completed</span>
+          </div>
+        </section>
         <div className='chips level-chips'>
           {['All', ...groups].map((g) => (
             <button key={g} className={'chip' + (g === cat ? ' on' : '')} onClick={() => setCat(g)}>

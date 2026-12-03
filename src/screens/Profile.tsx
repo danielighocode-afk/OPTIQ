@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Building2, BookOpen, Camera, ChevronRight, GraduationCap, LogOut, Moon, Pencil, X } from 'lucide-react';
 import { QUIZZES } from '../data/quizzes';
-import { percent } from '../storage';
+import { loadAttempts, percent } from '../storage';
+import { AreaChart } from '../components/Charts';
 import type { Account, Profile as ProfileData, Results } from '../types';
 import { StudentAvatar } from '../components/Illustrations';
 import { useTheme } from '../components/ThemeToggle';
@@ -83,6 +84,8 @@ export default function Profile({ account, profile, results, onSaveAccount, onEd
     }
   };
 
+  const recent = loadAttempts().slice(-10).map((a) => ({ t: a.d, v: a.t ? Math.round((a.s / a.t) * 100) : 0 }));
+
   return (
     <div className='profile-page'>
       <section className='profile-hero'>
@@ -113,6 +116,15 @@ export default function Profile({ account, profile, results, onSaveAccount, onEd
           <span>Average Score</span>
         </div>
       </div>
+
+      {recent.length > 0 && (
+        <section className='chart-card pf-chart'>
+          <div className='chart-head'>
+            <h3>Recent scores</h3>
+          </div>
+          <AreaChart pts={recent} from={recent[0].t} to={recent[recent.length - 1].t} />
+        </section>
+      )}
 
       <div className='profile-body stagger'>
         <div className='block-head'>

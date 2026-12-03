@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
-import { COURSES_BY_LEVEL, LEVELS, groupNames } from '../data/courses';
+import { COURSES_BY_LEVEL, LEVELS } from '../data/courses';
 import { quizzesForCourse } from '../data/quizzes';
 import type { Results } from '../types';
 import { percent } from '../storage';
-import { art } from '../art';
 import Logo from '../components/Logo';
-import { CourseTile } from '../visuals';
 
 interface Props {
   level: number;
@@ -14,11 +13,37 @@ interface Props {
   go: (to: string) => void;
 }
 
-function courseProgress(code: string, results: Results): number {
+export const SUBJECT_COLORS = ['#5b4bdb', '#ff7a59', '#22c1a0', '#4aa3ff', '#f5b83d', '#e25aa8', '#8b5cf6'];
+export const prefixOf = (code: string) => code.split(' ')[0];
+
+export function courseProgress(code: string, results: Results): number {
   const quizzes = quizzesForCourse(code);
   if (quizzes.length === 0) return 0;
   const sum = quizzes.reduce((s, q) => s + (results[q.id] ? percent(results[q.id]) : 0), 0);
   return Math.round(sum / quizzes.length);
+}
+
+export function Donut({ items, overall }: { items: { prefix: string; pct: number; color: string }[]; overall: number }) {
+  const R = 52;
+  const C = 2 * Math.PI * R;
+  const total = items.reduce((s, i) => s + i.pct, 0);
+  let acc = 0;
+  return (
+    <svg viewBox='0 0 140 140' className='donut' role='img' aria-label={'Overall completion ' + overall + '%'}>
+      <circle cx='70' cy='70' r={R} fill='none' style={{ stroke: 'var(--soft)' }} strokeWidth='18' />
+      {total > 0 &&
+        items
+          .filter((i) => i.pct > 0)
+          .map((i) => {
+            const len = (i.pct / total) * C;
+            const el = <circle key={i.prefix} cx='70' cy='70' r={R} fill='none' stroke={i.color} strokeWidth='18' strokeDasharray={`${Math.max(len - 3, 1)} ${C}`} strokeDashoffset={-acc} transform='rotate(-90 70 70)' />;
+            acc += len;
+            return el;
+          })}
+      <text x='70' y='68' textAnchor='middle' className='donut-n'>{overall}%</text>
+      <text x='70' y='86' textAnchor='middle' className='donut-l'>Overall</text>
+    </svg>
+  );
 }
 
 export default function Courses({ level, results, go }: Props) {
@@ -32,10 +57,13 @@ export default function Courses({ level, results, go }: Props) {
   const filtered = all.filter(
     (c) => (!q || c.code.toLowerCase().includes(q) || c.title.toLowerCase().includes(q)) && (!onlyQuizzes || quizzesForCourse(c.code).length > 0),
   );
-  const groups = groupNames().map((name) => ({
-    name,
-    items: filtered.filter((c) => c.group === name).sort((a, b) => a.code.localeCompare(b.code)),
-  })).filter((g) => g.items.length > 0);
+  const subjects = [...new Set(all.map((c) => prefixOf(c.code)))].sort().map((prefix, i) => {
+    const list = all.filter((c) => prefixOf(c.code) === prefix);
+    const pct = Math.round(list.reduce((s, c) => s + courseProgress(c.code, results), 0) / list.length);
+    return { prefix, name: list[0].group, count: list.length, pct, color: SUBJECT_COLORS[i % SUBJECT_COLORS.length], shown: filtered.some((c) => prefixOf(c.code) === prefix) };
+  });
+  const overall = all.length ? Math.round(all.reduce((s, c) => s + courseProgress(c.code, results), 0) / all.length) : 0;
+  const visible = subjects.filter((s) => s.shown);
 
   return (
     <div className='screen'>
@@ -46,7 +74,6 @@ export default function Courses({ level, results, go }: Props) {
             <Search size={22} />
           </button>
         </div>
-        <img className='hero-art side-art' src={art('courses-art')} alt='' />
         <div className='hero-copy'>
           <h1 className='hero-title'>Courses</h1>
           <p className='hero-text'>
@@ -71,12 +98,7 @@ export default function Courses({ level, results, go }: Props) {
             <Search size={18} />
             <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder='Search by code or title...' />
           </label>
-          <button
-            className={'filter-btn' + (onlyQuizzes ? ' on' : '')}
-            onClick={() => setOnlyQuizzes(!onlyQuizzes)}
-            aria-pressed={onlyQuizzes}
-            aria-label='Only show courses with quizzes'
-          >
+          <button className={'filter-btn' + (onlyQuizzes ? ' on' : '')} onClick={() => setOnlyQuizzes(!onlyQuizzes)} aria-pressed={onlyQuizzes} aria-label='Only show courses with quizzes'>
             <SlidersHorizontal size={18} />
           </button>
         </div>
@@ -89,39 +111,43 @@ export default function Courses({ level, results, go }: Props) {
           </div>
         )}
 
-        {all.length > 0 && groups.length === 0 && <p className='empty'>No courses match.</p>}
-
-        {groups.map((g) => (
-          <section key={g.name}>
-            <h2 className='group-title'>{g.name}</h2>
-            <div className='list'>
-              {g.items.map((c) => {
-                const count = quizzesForCourse(c.code).length;
-                return (
-                  <button key={c.code} className='crow' onClick={() => go('/courses/' + encodeURIComponent(c.code))}>
-                    <span className='ctile'>
-                      <CourseTile code={c.code} />
-                    </span>
-                    <span className='cmain'>
-                      <span className='ccode'>
-                        {c.code}
-                        {!c.verified && <em className='badge-mint'>To Confirm</em>}
-                      </span>
-                      <span className='ctitle'>{c.title}</span>
-                      <span className='cmeta'>
-                        {count} {count === 1 ? 'Quiz' : 'Quizzes'} &bull; {courseProgress(c.code, results)}% Complete
-                      </span>
-                      <span className='cbar'>
-                        <i style={{ width: courseProgress(c.code, results) + '%' }} />
-                      </span>
-                    </span>
-                    <ChevronRight size={20} />
-                  </button>
-                );
-              })}
+        {all.length > 0 && (
+          <section className='cdonut'>
+            <Donut items={subjects} overall={overall} />
+            <div className='legend'>
+              {subjects.map((s) => (
+                <p key={s.prefix} style={{ '--c': s.color } as CSSProperties}>
+                  <i />
+                  {s.prefix}
+                  <span>{s.pct}%</span>
+                </p>
+              ))}
             </div>
           </section>
-        ))}
+        )}
+
+        {all.length > 0 && visible.length === 0 && <p className='empty'>No courses match.</p>}
+
+        {visible.length > 0 && <h2 className='group-title'>Subjects</h2>}
+        <div className='sj-grid'>
+          {visible.map((s) => (
+            <button key={s.prefix} className='sj' style={{ '--c': s.color } as CSSProperties} onClick={() => go('/subject/' + encodeURIComponent(s.prefix))}>
+              <span className='sj-code'>{s.prefix}</span>
+              <span className='sj-name'>{s.name}</span>
+              <span className='sj-foot'>
+                <span>
+                  {s.count} {s.count === 1 ? 'course' : 'courses'} &bull; {s.pct}%
+                </span>
+                <b>
+                  <ChevronRight size={16} />
+                </b>
+              </span>
+              <span className='cbar'>
+                <i style={{ width: s.pct + '%', background: s.color }} />
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

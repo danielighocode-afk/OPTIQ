@@ -10,6 +10,7 @@ const OWNER_KEY = 'optiq.owner';
 const QUIZ_CACHE_KEY = 'optiq.quizzes';
 const COURSE_CACHE_KEY = 'optiq.courses';
 const TOPIC_CACHE_KEY = 'optiq.topics';
+const ATTEMPTS_KEY = 'optiq.attempts';
 
 function read<T>(key: string): T | null {
   try {
@@ -131,7 +132,20 @@ export function saveResult(quizId: string, score: number, total: number): Result
   };
   const updated: Results = { ...all, [quizId]: next };
   write(RESULTS_KEY, updated);
+  write(ATTEMPTS_KEY, [...loadAttempts(), { q: quizId, s: score, t: total, d: Date.now() }].slice(-500));
   return updated;
+}
+
+export interface Attempt {
+  q: string;
+  s: number;
+  t: number;
+  d: number;
+}
+
+/** One entry per quiz attempt, with its date. Used by the Stats charts and calendar. */
+export function loadAttempts(): Attempt[] {
+  return read<Attempt[]>(ATTEMPTS_KEY) ?? [];
 }
 
 export function saveResults(results: Results): void {
@@ -188,7 +202,7 @@ export function saveOwner(id: string): void {
 
 export function clearUserData(): void {
   try {
-    [PROFILE_KEY, RESULTS_KEY, ACCOUNT_KEY, SESSION_KEY, OWNER_KEY].forEach((k) => window.localStorage.removeItem(k));
+    [PROFILE_KEY, RESULTS_KEY, ACCOUNT_KEY, SESSION_KEY, OWNER_KEY, ATTEMPTS_KEY].forEach((k) => window.localStorage.removeItem(k));
   } catch {
     // nothing to clear
   }
