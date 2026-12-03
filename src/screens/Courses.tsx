@@ -23,10 +23,11 @@ export function courseProgress(code: string, results: Results): number {
   return Math.round(sum / quizzes.length);
 }
 
-export function Donut({ items, overall }: { items: { prefix: string; pct: number; color: string }[]; overall: number }) {
+export function Donut({ items, overall, active, onPick }: { items: { prefix: string; pct: number; color: string; label?: string }[]; overall: number; active?: string | null; onPick?: (prefix: string | null) => void }) {
   const R = 52;
   const C = 2 * Math.PI * R;
   const total = items.reduce((s, i) => s + i.pct, 0);
+  const cur = items.find((i) => i.prefix === active);
   let acc = 0;
   return (
     <svg viewBox='0 0 140 140' className='donut' role='img' aria-label={'Overall completion ' + overall + '%'}>
@@ -36,12 +37,15 @@ export function Donut({ items, overall }: { items: { prefix: string; pct: number
           .filter((i) => i.pct > 0)
           .map((i) => {
             const len = (i.pct / total) * C;
-            const el = <circle key={i.prefix} cx='70' cy='70' r={R} fill='none' stroke={i.color} strokeWidth='18' strokeDasharray={`${Math.max(len - 3, 1)} ${C}`} strokeDashoffset={-acc} transform='rotate(-90 70 70)' />;
+            const on = active === i.prefix;
+            const el = (
+              <circle key={i.prefix} className='ch-seg' cx='70' cy='70' r={R} fill='none' stroke={i.color} strokeWidth={on ? 24 : 18} strokeDasharray={`${Math.max(len - 3, 1)} ${C}`} strokeDashoffset={-acc} transform='rotate(-90 70 70)' style={{ opacity: active && !on ? 0.35 : 1 }} onClick={() => onPick?.(on ? null : i.prefix)} />
+            );
             acc += len;
             return el;
           })}
-      <text x='70' y='68' textAnchor='middle' className='donut-n'>{overall}%</text>
-      <text x='70' y='86' textAnchor='middle' className='donut-l'>Overall</text>
+      <text x='70' y='68' textAnchor='middle' className='donut-n'>{(cur ? cur.pct : overall) + '%'}</text>
+      <text x='70' y='86' textAnchor='middle' className='donut-l'>{cur ? (cur.label ?? cur.prefix) : 'Overall'}</text>
     </svg>
   );
 }
@@ -50,6 +54,7 @@ export default function Courses({ level, results, go }: Props) {
   const [viewLevel, setViewLevel] = useState(level);
   const [query, setQuery] = useState('');
   const [onlyQuizzes, setOnlyQuizzes] = useState(false);
+  const [activeSub, setActiveSub] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const all = COURSES_BY_LEVEL[viewLevel] ?? [];
@@ -113,15 +118,20 @@ export default function Courses({ level, results, go }: Props) {
 
         {all.length > 0 && (
           <section className='cdonut'>
-            <Donut items={subjects} overall={overall} />
+            <Donut items={subjects} overall={overall} active={activeSub} onPick={setActiveSub} />
             <div className='legend'>
               {subjects.map((s) => (
-                <p key={s.prefix} style={{ '--c': s.color } as CSSProperties}>
+                <button key={s.prefix} className={'lg' + (activeSub === s.prefix ? ' on' : '')} style={{ '--c': s.color } as CSSProperties} onClick={() => setActiveSub(activeSub === s.prefix ? null : s.prefix)}>
                   <i />
                   {s.prefix}
                   <span>{s.pct}%</span>
-                </p>
+                </button>
               ))}
+              {activeSub && (
+                <button className='hm-go open' onClick={() => go('/subject/' + encodeURIComponent(activeSub))}>
+                  Open {activeSub}
+                </button>
+              )}
             </div>
           </section>
         )}

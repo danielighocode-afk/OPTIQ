@@ -89,7 +89,6 @@
 .sring b{position:relative;font-size:16px;color:var(--head)}
 
 /* Slide transitions */
-body{overflow-x:hidden}
 .route.entering.fwd{animation:slideInR .3s var(--ease) both}
 .route.entering.back{animation:slideInL .3s var(--ease) both}
 .route.leaving{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1}
@@ -126,3 +125,43 @@ body{overflow-x:hidden}
 .cal-note{margin-top:10px;font-size:13px;color:var(--muted)}
 .pf-chart{margin:16px}
 .profile-hero{background:radial-gradient(80% 90% at 92% 0%,rgba(255,122,89,.5),transparent 60%),linear-gradient(150deg,#4338ca 0%,#6d4df0 60%,#8b5cf6 120%)}
+
+/* Width safety: pages can never be wider than the screen, and sideways rows scroll inside themselves */
+.route{width:100%;min-width:0;overflow-x:clip}
+.screen{min-width:0;max-width:100%}
+.screen-body{min-width:0}
+.chips,.hm-subj{max-width:100%;contain:inline-size}
+
+/* Smoothness */
+.tabbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card)}
+.route.entering.fwd{animation:slideInR .34s cubic-bezier(.32,.72,0,1) both}
+.route.entering.back{animation:slideInL .34s cubic-bezier(.32,.72,0,1) both}
+.route.leaving.fwd{animation:slideOutL .34s cubic-bezier(.32,.72,0,1) both}
+.route.leaving.back{animation:slideOutR .34s cubic-bezier(.32,.72,0,1) both}
+@keyframes slideInR{from{opacity:.3;transform:translate3d(36px,0,0)}to{opacity:1;transform:none}}
+@keyframes slideInL{from{opacity:.3;transform:translate3d(-36px,0,0)}to{opacity:1;transform:none}}
+@keyframes slideOutL{from{opacity:1;transform:none}to{opacity:0;transform:translate3d(-36px,0,0)}}
+@keyframes slideOutR{from{opacity:1;transform:none}to{opacity:0;transform:translate3d(36px,0,0)}}
+button{touch-action:manipulation}
+.sj,.hm-s,.qa,.crow,.qcard,.chip,.hm-go,.cal-day,.lg{transition:transform .18s cubic-bezier(.32,.72,0,1),background-color .2s}
+.sj:active,.hm-s:active,.qa:active,.crow:active,.qcard:active,.chip:active,.hm-go:active,.cal-day:active,.lg:active{transform:scale(.96)}
+.cbar i{transform-origin:left;animation:growX .7s cubic-bezier(.32,.72,0,1) both}
+@keyframes growX{from{transform:scaleX(0)}}
+
+/* Interactive charts */
+.area{touch-action:pan-y;cursor:crosshair}
+.ch-line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.ch-area{animation:fadeIn .9s ease both}
+.ch-seg{cursor:pointer;transition:stroke-width .2s,opacity .2s}
+.ch-bar{transform-box:fill-box;transform-origin:bottom;animation:growY .6s cubic-bezier(.32,.72,0,1) both}
+@keyframes growY{from{transform:scaleY(0)}}
+.lg{display:flex;align-items:center;gap:8px;width:100%;border:0;border-radius:8px;padding:3px 6px;background:transparent;font-size:13px;color:var(--head);text-align:left}
+.lg i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.lg span{margin-left:auto;font-weight:700}
+.lg.on{background:var(--soft)}
+.legend .hm-go.open{justify-content:center;margin-top:6px;padding:9px 14px;font-size:13px}
+.day-list{display:grid;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.day-list li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:var(--soft);font-size:13px;color:var(--head)}
+.day-list b{color:var(--royal)}
+@media (prefers-reduced-motion:reduce){.cbar i,.ch-line,.ch-area,.ch-bar{animation:none}.ch-line{stroke-dashoffset:0}}

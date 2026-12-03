@@ -29,7 +29,7 @@ const keyOf = (t: number) => {
 };
 const pctOf = (s: number, t: number) => (t ? Math.round((s / t) * 100) : 0);
 
-function Calendar({ days }: { days: Map<string, number[]> }) {
+function Calendar({ days }: { days: Map<string, { pct: number; title: string }[]> }) {
   const today = new Date();
   const [shown, setShown] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
   const [sel, setSel] = useState<string | null>(null);
@@ -72,17 +72,25 @@ function Calendar({ days }: { days: Map<string, number[]> }) {
           );
         })}
       </div>
-      <p className='cal-note'>
-        {info
-          ? `${info.length} ${info.length === 1 ? 'quiz' : 'quizzes'} taken, average ${Math.round(info.reduce((a, b) => a + b, 0) / info.length)}%`
-          : 'Days with a dot are days you took a quiz. Tap one for details.'}
-      </p>
+      {info ? (
+        <ul className='day-list'>
+          {info.map((e, i) => (
+            <li key={i}>
+              <span>{e.title}</span>
+              <b>{e.pct}%</b>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className='cal-note'>Days with a dot are days you took a quiz. Tap one for details.</p>
+      )}
     </section>
   );
 }
 
 export default function Stats({ results, go }: Props) {
   const [period, setPeriod] = useState<Period>('week');
+  const [subjActive, setSubjActive] = useState<string | null>(null);
   const taken = QUIZZES.filter((q) => results[q.id]);
   const pcts = taken.map((q) => percent(results[q.id]));
   const average = pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : 0;
@@ -100,12 +108,13 @@ export default function Stats({ results, go }: Props) {
   const log = loadAttempts();
   const now = Date.now();
   const from = period === 'week' ? startOfDay(now - 6 * DAY) : period === 'month' ? startOfDay(now - 29 * DAY) : Math.min(startOfDay(log.length ? log[0].d : now), startOfDay(now - 6 * DAY));
-  const pts = log.filter((a) => a.d >= from).map((a) => ({ t: a.d, v: pctOf(a.s, a.t) }));
-  const days = new Map<string, number[]>();
-  log.forEach((a) => days.set(keyOf(a.d), [...(days.get(keyOf(a.d)) ?? []), pctOf(a.s, a.t)]));
+  const pts = log.filter((a) => a.d >= from).map((a) => ({ t: a.d, v: pctOf(a.s, a.t), label: QUIZZES.find((qz) => qz.id === a.q)?.title }));
+  const days = new Map<string, { pct: number; title: string }[]>();
+  log.forEach((a) => days.set(keyOf(a.d), [...(days.get(keyOf(a.d)) ?? []), { pct: pctOf(a.s, a.t), title: QUIZZES.find((qz) => qz.id === a.q)?.title ?? 'Quiz' }]));
   const week = Array.from({ length: 7 }, (_, i) => {
     const t = startOfDay(now - (6 - i) * DAY);
-    return { label: ['S', 'M', 'T', 'W', 'T', 'F', 'S'][new Date(t).getDay()], v: log.filter((a) => startOfDay(a.d) === t).length, color: '#ff7a59' };
+    const n = log.filter((a) => startOfDay(a.d) === t).length;
+    return { label: ['S', 'M', 'T', 'W', 'T', 'F', 'S'][new Date(t).getDay()], v: n, color: '#ff7a59', title: new Date(t).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }) + ': ' + n + (n === 1 ? ' attempt' : ' attempts') };
   });
 
   return (
@@ -161,7 +170,7 @@ export default function Stats({ results, go }: Props) {
                   ))}
                 </div>
               </div>
-              {pts.length > 0 ? <AreaChart pts={pts} from={from} to={now} /> : <p className='cal-note'>New quiz attempts will be charted here as you take them.</p>}
+              {pts.length > 0 ? <AreaChart key={period} pts={pts} from={from} to={now} /> : <p className='cal-note'>New quiz attempts will be charted here as you take them.</p>}
             </section>
 
             <Calendar days={days} />
@@ -171,14 +180,14 @@ export default function Stats({ results, go }: Props) {
                 <h3>Average by subject</h3>
               </div>
               <div className='cdonut flat'>
-                <Donut items={subjects.map((s) => ({ prefix: s.g, pct: s.avg, color: s.color }))} overall={average} />
+                <Donut items={subjects.map((s) => ({ prefix: s.g, pct: s.avg, color: s.color, label: SHORT_GROUP[s.g] ?? s.g }))} overall={average} active={subjActive} onPick={setSubjActive} />
                 <div className='legend'>
                   {subjects.map((s) => (
-                    <p key={s.g} style={{ '--c': s.color } as CSSProperties}>
+                    <button key={s.g} className={'lg' + (subjActive === s.g ? ' on' : '')} style={{ '--c': s.color } as CSSProperties} onClick={() => setSubjActive(subjActive === s.g ? null : s.g)}>
                       <i />
                       {SHORT_GROUP[s.g] ?? s.g}
                       <span>{s.avg}%</span>
-                    </p>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -188,7 +197,7 @@ export default function Stats({ results, go }: Props) {
               <div className='chart-head'>
                 <h3>Subject scores</h3>
               </div>
-              <BarChart max={100} data={subjects.map((s) => ({ label: (SHORT_GROUP[s.g] ?? s.g).slice(0, 5), v: s.avg, color: s.color }))} />
+              <BarChart max={100} data={subjects.map((s) => ({ label: (SHORT_GROUP[s.g] ?? s.g).slice(0, 5), v: s.avg, color: s.color, title: s.g + ': ' + s.avg + '% average, ' + s.done + ' of ' + s.total + ' quizzes done' }))} />
             </section>
 
             <section className='chart-card'>

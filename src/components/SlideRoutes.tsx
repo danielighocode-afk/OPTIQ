@@ -16,7 +16,7 @@ export default function SlideRoutes({ routeKey, rank, children }: { routeKey: st
     setDir(d);
     setOut({ node: prev.node, dir: d });
     shown.current = { key: routeKey, rank, node: children };
-    const t = window.setTimeout(() => setOut(null), 300);
+    const t = window.setTimeout(() => setOut(null), 360);
     return () => window.clearTimeout(t);
   }, [routeKey, rank]); // eslint-disable-line react-hooks/exhaustive-deps
 
