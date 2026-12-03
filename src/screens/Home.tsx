@@ -22,7 +22,7 @@ export default function Home({ profile, account, results, go }: Props) {
   const next = QUIZZES.find((q) => !results[q.id]) ?? QUIZZES[0];
   const first = account.name.trim().split(' ')[0];
   const subjects = groupNames()
-    .map((name) => ({ name, count: courses.filter((c) => c.group === name).length }))
+    .map((name) => ({ name, count: courses.filter((c) => c.group === name).length, code: (courses.find((c) => c.group === name)?.code ?? '').split(' ')[0] }))
     .filter((s) => s.count > 0);
 
   return (
@@ -66,7 +66,7 @@ export default function Home({ profile, account, results, go }: Props) {
             </div>
             <div className='hm-subj'>
               {subjects.map((s) => (
-                <button key={s.name} className='hm-s' onClick={() => go('/courses')}>
+                <button key={s.name} className='hm-s' onClick={() => go(s.code ? '/subject/' + encodeURIComponent(s.code) : '/courses')}>
                   <span className='ico'>
                     <GroupIcon group={s.name} size={22} />
                   </span>

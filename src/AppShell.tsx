@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import type { ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Activity, BookOpen, Home as HomeIcon, Trophy, User } from 'lucide-react';
@@ -491,7 +492,7 @@ export default function AppShell() {
       <SlideRoutes routeKey={routeKey} rank={rank}>
         {screen}
       </SlideRoutes>
-      <nav className='tabbar'>
+      <nav className='tabbar' style={{ '--i': Math.max(0, ['home', 'courses', 'quizzes', 'stats', 'profile'].indexOf(tab)) } as CSSProperties}>
         <button className={'tab' + (tab === 'home' ? ' on' : '')} onClick={() => go('/')}>
           <HomeIcon size={22} />
           <span>Home</span>

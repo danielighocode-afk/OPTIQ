@@ -3,7 +3,8 @@ import type { FormEvent, ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react';
 import type { Account } from '../types';
 import { art } from '../art';
-import { AppleIcon, CornerSwoosh, GoogleIcon, Wave } from '../components/Illustrations';
+import { AppleIcon, GoogleIcon } from '../components/Illustrations';
+import Waves from '../components/Waves';
 import { ThemePill } from '../components/ThemeToggle';
 
 interface Props {
@@ -118,7 +119,10 @@ export default function Auth({ mode, account, notice, onBack, onSwitch, onSignup
 
   return (
     <div className='auth screen-in'>
-      <CornerSwoosh />
+      <div className='au-head'>
+        <img className='au-logo' src={art('splash-logo')} alt='OPTIQ' />
+        <Waves />
+      </div>
       <button className='icon-btn auth-back' onClick={onBack} aria-label='Back'>
         <ArrowLeft size={18} />
       </button>
@@ -127,9 +131,6 @@ export default function Auth({ mode, account, notice, onBack, onSwitch, onSignup
       </div>
 
       <form className='auth-body' onSubmit={submit} noValidate>
-        <div className='auth-logo'>
-          <img className='auth-logo-img' src={art('logo-light')} alt='OPTIQ' />
-        </div>
         <h1 className='auth-title'>{signup ? 'Create Your Account' : 'Welcome Back'}</h1>
         <p className='auth-sub'>{signup ? 'Join a growing community of Optometry students' : 'Sign in to continue your studies'}</p>
 
@@ -182,7 +183,7 @@ export default function Auth({ mode, account, notice, onBack, onSwitch, onSignup
         </p>
       </form>
 
-      <Wave />
+      <Waves variant='foot' />
       <div className={'toast' + (toast ? ' show' : '')} role='status'>
         {toast}
       </div>
